@@ -1,4 +1,5 @@
 import { act, currentShape, ensureOrder, frontLine, move, newGame, reorder, startDungeon, usePotion } from "./game.js";
+import { mountEnemyViews } from "./enemies3d.js";
 import { directions, doorway } from "./dungeon.js";
 
 const key = "four-against-the-depths-v1";
@@ -140,8 +141,10 @@ function render() {
 
   $("#encounter-content").innerHTML = state.phase === "combat" ? `
     <div class="enemy-label"><span>HOSTILES</span><span>SELECT A TARGET BELOW</span></div>
-    <div class="enemies">${state.enemies.map(enemy => `<div class="enemy-card"><span class="enemy-icon">${enemy.icon}</span><div><strong>${enemy.name}</strong><small>ARMOR ${enemy.armor} <span>·</span> ${Math.max(0, enemy.hp)} / ${enemy.maxHp} HP</small></div></div>`).join("")}</div>` :
+    <div class="enemies">${state.enemies.map(enemy => `<div class="enemy-card"><span class="enemy-model"><span class="enemy-icon">${enemy.icon}</span><canvas data-enemy="${enemy.name}" aria-label="${enemy.name} idle animation"></canvas></span><div><strong>${enemy.name}</strong><small>ARMOR ${enemy.armor} <span>·</span> ${Math.max(0, enemy.hp)} / ${enemy.maxHp} HP</small></div></div>`).join("")}</div>` :
     `<div class="empty-scene"><span>✦</span><span class="scene-line"></span><span>✧</span><span class="scene-line"></span><span>✦</span></div>`;
+
+  mountEnemyViews($("#encounter-content"));
 
   const potionDisabled = !hero || hero.hp <= 0 || hero.hp === hero.maxHp || !state.potions || ["won", "lost"].includes(state.phase);
   let actions = "";
