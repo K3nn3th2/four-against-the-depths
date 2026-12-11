@@ -1,24 +1,25 @@
-import { act, explore, newGame, usePotion } from "./game.js";
+import { act, move, newGame, rollDice, startDungeon, usePotion } from "./game.js";
+import { directions, doorway } from "./dungeon.js";
 
 const key = "four-against-the-depths-v1";
 const $ = selector => document.querySelector(selector);
 let state;
 let saveAvailable = true;
 let notice = "";
+let lastDiceCount = 0;
 
 try {
   const saved = localStorage.getItem(key);
   if (saved) {
     const parsed = JSON.parse(saved);
-    if (parsed.version !== 1 || !Array.isArray(parsed.heroes) || !Array.isArray(parsed.enemies) || !Array.isArray(parsed.log)) {
-      throw new Error("Unrecognized save data");
-    }
-    state = parsed;
+    if (![2, 3].includes(parsed.version) || !Array.isArray(parsed.heroes) || !Array.isArray(parsed.log)) throw new Error("Unrecognized save data");
+    state = parsed.version === 2 ? { ...newGame(), ...parsed, version: 3, dice: parsed.dice ?? [] } : parsed;
   }
 } catch (error) {
   notice = `Could not load your saved expedition: ${error.message}. Starting a new game.`;
 }
 state ??= newGame();
+lastDiceCount = state.dice.length;
 
 function save() {
   try {
@@ -29,42 +30,65 @@ function save() {
   }
 }
 
-function render() {
-  if (!state.heroes.some(hero => hero.id === state.selected && hero.hp > 0)) {
-    state.selected = state.heroes.find(hero => hero.hp > 0)?.id ?? state.selected;
+function iconForTile(tile) {
+  return tile.type === "boss" ? "♛" : tile.type === "shrine" ? "✚" : tile.type === "cache" ? "◈" : tile.type === "hazard" ? "⌁" : tile.type === "elite" ? "♜" : tile.number === 1 ? "✦" : tile.number;
+}
+
+function renderMap() {
+  const tiles = state.tiles;
+  if (!tiles.length) {
+    $("#map").innerHTML = `<div class="map-empty"><span class="map-orb">✦</span><strong>Roll the entrance tile</strong><small>Six room patterns. One way down.</small></div>`;
+    return;
   }
+  const minX = Math.min(...tiles.map(tile => tile.x));
+  const maxX = Math.max(...tiles.map(tile => tile.x));
+  const minY = Math.min(...tiles.map(tile => tile.y));
+  const maxY = Math.max(...tiles.map(tile => tile.y));
+  const cellSize = 82;
+  const width = (maxX - minX + 1) * cellSize;
+  const height = (maxY - minY + 1) * cellSize;
+  $("#map").innerHTML = `<div class="tile-canvas" style="width:${width}px;height:${height}px">${tiles.map(tile => {
+    const current = state.position?.x === tile.x && state.position?.y === tile.y;
+    const buttons = tile.exits.map(direction => {
+      const connected = doorway(tiles, tile, direction);
+      const canChoose = current && state.phase === "ready" && !connected?.neighbor;
+      const arrow = ["↑", "→", "↓", "←"][direction];
+      return `<button class="doorway direction-${direction} ${canChoose ? "available" : ""}" data-direction="${direction}" ${canChoose ? "" : "disabled"} aria-label="${directions[direction].name} doorway">${arrow}</button>`;
+    }).join("");
+    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><span class="tile-number">${iconForTile(tile)}</span><small>${tile.number === 1 ? "ENTRANCE" : `TILE ${String(tile.number).padStart(2, "0")}`}</small>${buttons}</div>`;
+  }).join("")}</div>`;
+}
+
+function render() {
+  if (!state.heroes.some(hero => hero.id === state.selected && hero.hp > 0)) state.selected = state.heroes.find(hero => hero.hp > 0)?.id ?? state.selected;
   const hero = state.heroes.find(item => item.id === state.selected);
   $(".chapter-label strong").innerHTML = `${String(Math.max(1, state.room)).padStart(2, "0")} <i>/</i> 09`;
   $("#gold").textContent = state.gold;
   $("#potions").textContent = state.potions;
   $(".save-note").textContent = notice || (saveAvailable ? "● YOUR JOURNEY SAVES AUTOMATICALLY" : "● SAVE UNAVAILABLE — PROGRESS WILL NOT PERSIST");
-
-  $("#map").innerHTML = Array.from({ length: 9 }, (_, i) => {
-    const n = i + 1;
-    const current = state.room === n;
-    const visited = state.room > n || (current && state.phase !== "combat");
-    return `<div class="map-node ${current ? "current" : ""} ${visited ? "visited" : ""}" aria-label="Chamber ${n}${current ? ", current" : visited ? ", visited" : ", unexplored"}"><span>${n === 9 ? "♛" : visited ? "✦" : String(n).padStart(2, "0")}</span></div>`;
-  }).join("");
+  renderMap();
 
   $("#party").innerHTML = state.heroes.map(member => `
     <button class="hero-card ${member.id === state.selected ? "selected" : ""} ${member.hp <= 0 ? "fallen" : ""}" data-hero="${member.id}" ${member.hp <= 0 ? "disabled" : ""} aria-pressed="${member.id === state.selected}">
       <span class="hero-portrait ${member.id}">${member.icon}</span>
-      <span class="hero-info"><span class="hero-name">${member.name} <small>${member.hp <= 0 ? "FALLEN" : member.acted && state.phase === "combat" ? "ACTED" : "READY"}</small></span><span class="hero-role">${member.role} <span>·</span> ATK +${member.bonus}</span><span class="health-track"><span style="width:${Math.max(0, member.hp / member.maxHp * 100)}%"></span></span></span>
+      <span class="hero-info"><span class="hero-name">${member.name} <small>${member.hp <= 0 ? "FALLEN" : member.acted && state.phase === "combat" ? "ACTED" : "READY"}</small></span><span class="hero-role">${member.role} <span>·</span> ATK +${member.bonus} <span>·</span> DEF +${member.defense}</span><span class="health-track"><span style="width:${Math.max(0, member.hp / member.maxHp * 100)}%"></span></span></span>
       <span class="hp">${member.hp}<small>/${member.maxHp} HP</small></span>
     </button>`).join("");
 
   const descriptions = {
-    entrance: ["The descent begins", "Your party gathers at the mouth of an ancient dungeon. Beyond the torchlight, something stirs.", "AWAITING YOUR PARTY"],
-    encounter: ["Shadows in the dark", "Steel yourself. The creatures of the depths are not eager to let you pass.", "ENCOUNTER"],
-    boss: ["The Hollow Throne", "At the end of the winding halls, a forgotten king rises to defend his kingdom.", "FINAL ENCOUNTER"],
-    sanctuary: ["A moment of respite", "A faint light shines on a forgotten shrine. Each living hero recovers 1 health.", "SANCTUARY"],
-    cache: ["A forgotten cache", "Behind a loose stone, you find 5 gold and a potion. Fortune smiles on the prepared.", "TREASURE"]
+    entrance: ["The descent begins", "Roll the entrance tile, then choose a glowing doorway. The dungeon is built one piece at a time.", "AWAITING THE FIRST TILE"],
+    encounter: ["Denizens in the dark", "The tile locks into place and something moves beyond the torchlight.", "ENCOUNTER"],
+    elite: ["A guardian stirs", "This chamber is claimed by a stronger creature. Measure every die.", "ELITE ENCOUNTER"],
+    boss: ["The Crownless Throne", "At the ninth tile, the Starved Regent waits with a stolen crown.", "FINAL ENCOUNTER"],
+    shrine: ["Moonwell sanctuary", "A pale pool restores 1 health to every living hero.", "SANCTUARY"],
+    cache: ["A sealed reliquary", "Two dice decide what the old chamber has left behind.", "TREASURE"],
+    hazard: ["The needle ceiling", "The dungeon tests your attention before it tests your steel.", "HAZARD"]
   };
-  let [title, description, status] = descriptions[state.roomType];
-  if (state.phase === "won") [title, description, status] = ["The depths are conquered", "The Hollow King is no more. Your surviving adventurers return with a story worth telling.", "VICTORY"];
-  else if (state.phase === "lost") [title, description, status] = ["Lost to the darkness", "The dungeon has claimed your party. Their story ends here, but another expedition can begin.", "PARTY DEFEATED"];
-  else if (state.phase === "ready" && state.roomType === "encounter") [title, description, status] = ["The room is clear", "The last creature falls silent. Gather your courage and venture deeper.", "VICTORY"];
-  $("#room-kicker").textContent = state.room ? `CHAMBER ${String(state.room).padStart(2, "0")} ${state.phase === "combat" ? ` / ROUND ${state.round}` : ""}` : "YOUR ADVENTURE AWAITS";
+  let [title, description, status] = descriptions[state.roomType] ?? descriptions.entrance;
+  if (state.phase === "won") [title, description, status] = ["The depths are conquered", "The Starved Regent is no more. Your surviving adventurers return with the crown.", "VICTORY"];
+  else if (state.phase === "lost") [title, description, status] = ["Lost to the darkness", "The dungeon has claimed your party. Another expedition can begin.", "PARTY DEFEATED"];
+  else if (state.phase === "ready" && state.room > 0 && !["entrance"].includes(state.roomType)) [title, description, status] = ["The tile is yours", "The chamber is quiet for now. Choose a doorway to extend the dungeon or revisit a known tile.", "READY TO EXPLORE"];
+  $("#room-kicker").textContent = state.room ? `TILE ${String(state.room).padStart(2, "0")} ${state.phase === "combat" ? ` / ROUND ${state.round}` : ""}` : "YOUR ADVENTURE AWAITS";
   $("#room-title").textContent = title;
   $("#room-description").textContent = description;
   $("#room-status").textContent = status;
@@ -80,9 +104,9 @@ function render() {
     const disabled = hero.acted ? "disabled" : "";
     actions = `<div class="combat-controls"><label>ENEMY TARGET<select id="enemy-target">${state.enemies.map((enemy, index) => `<option value="${index}">${enemy.name} (${enemy.hp} HP)</option>`).join("")}</select></label>
       ${hero.id === "cleric" ? `<label>BLESSING TARGET<select id="heal-target">${state.heroes.map((member, index) => `<option value="${index}" ${member.hp <= 0 || member.hp === member.maxHp ? "disabled" : ""}>${member.name} (${member.hp}/${member.maxHp} HP)</option>`).join("")}</select></label>` : ""}
-      <div class="combat-buttons"><button class="primary-button" id="attack" ${disabled}>⚔ &nbsp; Attack</button><button class="secondary-button" id="skill" ${disabled || hero.skillUsed || (hero.id === "cleric" && !state.heroes.some(member => member.hp > 0 && member.hp < member.maxHp)) ? "disabled" : ""}>✦ &nbsp; ${hero.skill}<small>${hero.skillUsed ? "USED THIS ENCOUNTER" : hero.detail}</small></button></div></div>`;
+      <div class="combat-buttons"><button class="primary-button" id="attack" ${disabled}>⚔ &nbsp; Attack <small>ROLL 1D6</small></button><button class="secondary-button" id="skill" ${disabled || hero.skillUsed || (hero.id === "cleric" && !state.heroes.some(member => member.hp > 0 && member.hp < member.maxHp)) ? "disabled" : ""}>✦ &nbsp; ${hero.skill}<small>${hero.skillUsed ? "USED THIS ENCOUNTER" : hero.detail}</small></button></div></div>`;
   } else if (state.phase === "ready") {
-    actions = `<button class="primary-button explore-button" id="explore">${state.room === 0 ? "Enter the dungeon" : "Explore next chamber"} <span>→</span></button>`;
+    actions = !state.tiles.length ? `<button class="primary-button explore-button" id="start-dungeon">Roll entrance tile <span>✦</span></button>` : `<span class="action-hint">Choose a glowing doorway on the map to roll the next tile.</span>`;
   } else {
     actions = `<button class="primary-button" id="play-again">Begin a new expedition →</button>`;
   }
@@ -91,16 +115,32 @@ function render() {
   $("#log").innerHTML = state.log.map((entry, index) => `<li><span>${index === 0 ? "✦" : "·"}</span>${entry}</li>`).join("");
 }
 
+function animateDice(values) {
+  if (!values.length) return;
+  const overlay = $("#dice-overlay");
+  const stage = $("#dice-stage");
+  stage.innerHTML = values.map((value, index) => `<div class="die die-${index}" aria-label="d6 showing ${value}"><span class="die-face front">${value}</span><span class="die-face back">${((value + 2) % 6) + 1}</span><span class="die-face right">${((value + 3) % 6) + 1}</span><span class="die-face left">${((value + 4) % 6) + 1}</span><span class="die-face top">${((value + 1) % 6) + 1}</span><span class="die-face bottom">${((value + 5) % 6) + 1}</span></div>`).join("");
+  $("#dice-result").textContent = values.length === 2 ? `${values[0]} + ${values[1]} = ${values[0] + values[1]}` : `d6 result: ${values[0]}`;
+  overlay.hidden = false;
+  window.setTimeout(() => overlay.hidden = true, 1050);
+}
+
 function update(action) {
   notice = "";
+  const before = state.dice.length;
   action();
   save();
   render();
+  animateDice(state.dice.slice(before));
 }
 
 $("#party").addEventListener("click", event => {
   const button = event.target.closest("[data-hero]");
   if (button) update(() => { state.selected = button.dataset.hero; });
+});
+$("#map").addEventListener("click", event => {
+  const button = event.target.closest("[data-direction]");
+  if (button) update(() => move(state, Number(button.dataset.direction)));
 });
 $("#actions").addEventListener("click", event => {
   const id = event.target.closest("button")?.id;
@@ -110,7 +150,7 @@ $("#actions").addEventListener("click", event => {
     return;
   }
   update(() => {
-    if (id === "explore") explore(state);
+    if (id === "start-dungeon") startDungeon(state);
     if (id === "potion") usePotion(state, state.selected);
     if (id === "attack") act(state, state.selected, "attack", Number($("#enemy-target").value));
     if (id === "skill") {

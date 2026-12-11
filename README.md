@@ -1,6 +1,6 @@
 # Four Against the Depths
 
-An original, solo dungeon-crawling dice game for the browser. Lead four adventurers through nine chambers, survive the creatures within, and defeat the Hollow King.
+An original, solo dungeon-crawling dice game for the browser. Lead four adventurers through a dungeon assembled from dice-selected tiles, survive the creatures within, and defeat the Starved Regent.
 
 ## Play
 
@@ -14,11 +14,13 @@ Visit <http://localhost:8000>. Your expedition is saved automatically in this br
 
 ## Rules
 
-Choose a living adventurer and attack. Each adventurer can act once per round. Roll a six-sided die and add their attack bonus; meet or beat the enemy's armor to deal one damage. Each adventurer also has a special ability usable once per encounter. After all surviving adventurers have acted, each surviving enemy attacks a random living adventurer; a roll of 4 or higher deals one damage.
+Roll one of six entrance tiles, then select an open doorway to roll and place each new tile. A second die determines the tile's event. Re-entering a connected tile is allowed, so the map grows in the directions you choose.
+
+Choose a living adventurer and attack. Each adventurer can act once per round. Roll a six-sided die and add their attack bonus; meet or beat the enemy's armor to deal one damage. Each adventurer also has a special ability usable once per encounter. After all surviving adventurers have acted, each surviving enemy attacks a random living adventurer; roll defense and a result below 4 deals one damage.
 
 Potions restore three health to a living adventurer, even during combat, without using an action. Defeated adventurers cannot be revived. Cleared rooms grant gold; some rooms contain a cache or a sanctuary instead of combat. Find the Hollow King in chamber nine and defeat him to win. If the entire party falls, the expedition ends.
 
-This is an independent game with original mechanics and content, not an implementation of or affiliated with any commercial tabletop game.
+This is an independent game with original tables, names, mechanics, and content. It is not an implementation of or affiliated with any commercial tabletop game.
 
 ## Development
 

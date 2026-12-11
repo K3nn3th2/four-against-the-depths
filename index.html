@@ -24,9 +24,10 @@
       <section class="dashboard" aria-label="Dungeon expedition">
         <div class="main-column">
           <div class="map-panel panel">
-            <div class="panel-heading"><div><p class="eyebrow">THE ROAD BELOW</p><h2>Dungeon map</h2></div><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div></div>
-            <div id="map" class="map" aria-label="Dungeon progress"></div>
-            <div class="map-footer"><span>ENTRANCE</span><span>THE HOLLOW THRONE</span></div>
+            <div class="panel-heading"><div><p class="eyebrow">THE ROAD BELOW</p><h2>Dungeon tiles</h2></div><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div></div>
+            <p class="map-instructions">Choose a glowing doorway to roll a new tile or revisit a chamber.</p>
+            <div id="map" class="tile-map" aria-label="Dungeon map"></div>
+            <div class="map-footer"><span>DRAG OR SCROLL TO EXPLORE THE MAP</span><span>THE HOLLOW THRONE AWAITS</span></div>
           </div>
           <div class="encounter panel">
             <div class="panel-heading"><div><p class="eyebrow" id="room-kicker">CHAMBER 01</p><h2 id="room-title">The descent begins</h2></div><span class="status" id="room-status">AWAITING YOUR PARTY</span></div>
@@ -55,10 +56,14 @@
     <div class="dialog-top"><p class="eyebrow">THE ADVENTURER'S GUIDE</p><button id="close-rules" class="close-button" aria-label="Close rules">×</button></div>
     <h2>How to play</h2>
     <p>Explore nine chambers and defeat the Hollow King. If your whole party falls, the expedition is over.</p>
-    <h3>In battle</h3><p>Select a living hero. Each hero can act once per round: roll a d6 and add their attack bonus. Meet or beat the enemy's armor to deal one damage. Each hero's special ability can be used once per encounter. After every surviving hero acts, each surviving enemy attacks a random living hero, dealing one damage on a roll of 4 or more.</p>
+    <h3>Exploring</h3><p>Roll for one of six entrance tiles, then select a glowing doorway. A die determines the next tile and a second die determines what you find there. Select a connected doorway to return to a cleared room. The ninth discovered chamber holds the Hollow King.</p>
+    <h3>In battle</h3><p>Select a living hero. Each hero can act once per round: roll a d6 and add their attack bonus. Meet or beat the enemy's armor to deal one damage. Each hero's special ability can be used once per encounter. After every surviving hero acts, each surviving enemy attacks a random living hero; a defense roll of 3 or less causes one damage.</p>
     <h3>Between the rolls</h3><p>Potions restore 3 health to the selected living hero and don't use an action. Fallen heroes cannot be revived. Clear rooms to earn gold, and find supplies and healing along the way. Your progress saves automatically in this browser.</p>
     <button class="primary-button" id="got-it">Understood</button>
   </dialog>
+  <div id="dice-overlay" class="dice-overlay" hidden role="status" aria-live="polite">
+    <div class="dice-tray"><p class="eyebrow">FATE IS CAST</p><div id="dice-stage" class="dice-stage"></div><p id="dice-result" class="dice-result"></p></div>
+  </div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
