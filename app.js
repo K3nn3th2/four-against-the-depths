@@ -8,6 +8,8 @@ let state;
 let saveAvailable = true;
 let notice = "";
 let lastDiceCount = 0;
+let introPending = false;
+let combatMinimized = false;
 
 try {
   const saved = localStorage.getItem(key);
@@ -120,6 +122,8 @@ function render() {
   }).join("");
   $("#party-hint").textContent = inCombat ? "Marching order is locked during a fight." : "Marching order: front to back. Use the arrows to reorder.";
   $("#party-formation").textContent = corridor ? "CORRIDOR · ONLY THE FRONT TWO FIGHT" : "ROOM · EVERYONE FIGHTS IN ORDER";
+  $("#combat-party").innerHTML = $("#party").innerHTML;
+  $("#combat-formation").textContent = $("#party-formation").textContent;
 
   const descriptions = {
     entrance: ["The descent begins", "Roll the entrance tile, then choose a glowing doorway. The dungeon is built one piece at a time.", "AWAITING THE FIRST TILE"],
@@ -161,11 +165,39 @@ function render() {
   if (!["won", "lost"].includes(state.phase)) actions += `<button class="potion-button" id="potion" ${potionDisabled}>✚ &nbsp; Use potion on ${hero?.name ?? "hero"} <span>(${state.potions} left)</span></button>`;
   $("#actions").innerHTML = actions;
   $("#log").innerHTML = state.log.map((entry, index) => `<li><span>${index === 0 ? "✦" : "·"}</span>${entry}</li>`).join("");
+  syncCombatDialog();
 }
 
-function animateDice(values, mods = []) {
-  if (!values.length) return;
+function syncCombatDialog() {
+  const dialog = $("#combat-dialog");
+  const inCombat = state.phase === "combat";
+  $("#resume-combat").hidden = !inCombat || !combatMinimized;
+  if (!inCombat) {
+    if (dialog.open) dialog.close();
+    $("#encounter-home").append($("#encounter-panel"));
+    combatMinimized = false;
+    return;
+  }
+  if (introPending) return;
+  $("#combat-panel-slot").append($("#encounter-panel"));
+  if (!combatMinimized && !dialog.open) dialog.showModal();
+}
+
+function finishDice() {
+  window.clearTimeout(animateDice.timer);
+  $("#dice-overlay").hidden = true;
+  const onDone = animateDice.onDone;
+  animateDice.onDone = null;
+  if (onDone) onDone();
+}
+
+function animateDice(values, mods = [], onDone = null) {
+  if (!values.length) {
+    if (onDone) onDone();
+    return;
+  }
   const overlay = $("#dice-overlay");
+  ($("#combat-dialog").open ? $("#combat-dialog") : document.body).append(overlay);
   const stage = $("#dice-stage");
   const face = (value, shift) => ((value + shift) % 6) + 1;
   stage.innerHTML = values.map((value, index) => {
@@ -180,23 +212,66 @@ function animateDice(values, mods = []) {
   $("#dice-result").textContent = anyMods ? "" : values.length === 2 ? `${values[0]} + ${values[1]} = ${values[0] + values[1]}` : values.length === 1 ? `d6 result: ${values[0]}` : "";
   overlay.hidden = false;
   window.clearTimeout(animateDice.timer);
+  animateDice.onDone = onDone;
   const longest = Math.max(0, ...values.map((_, index) => mods[index]?.length ?? 0));
-  animateDice.timer = window.setTimeout(() => { overlay.hidden = true; }, 2800 + longest * 450);
+  animateDice.timer = window.setTimeout(finishDice, 2800 + longest * 450);
+}
+
+function showEncounterIntro() {
+  const tile = $("#map .dungeon-tile.current");
+  if (!tile || state.phase !== "combat") {
+    finishEncounterIntro();
+    return;
+  }
+  tile.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  const tileRect = tile.getBoundingClientRect();
+  const mapRect = $("#map").getBoundingClientRect();
+  const x = tileRect.left + tileRect.width / 2;
+  const y = tileRect.top + tileRect.height / 2;
+  const targetX = Math.max(90, Math.min(window.innerWidth - 90, (mapRect.left + mapRect.right) / 2));
+  const targetY = Math.max(110, Math.min(window.innerHeight - 110, (mapRect.top + mapRect.bottom) / 2));
+  const intro = $("#encounter-intro");
+  intro.style.left = `${x}px`;
+  intro.style.top = `${y}px`;
+  intro.style.setProperty("--emerge-x", `${targetX - x}px`);
+  intro.style.setProperty("--emerge-y", `${targetY - y}px`);
+  intro.innerHTML = `<div class="emergence-models">${state.enemies.map(enemy => `<span class="emergence-model"><span class="emergence-icon">${enemy.icon}</span><canvas data-enemy="${enemy.name}" aria-label="${enemy.name} emerging"></canvas></span>`).join("")}</div><strong>Enemies emerge!</strong>`;
+  intro.hidden = false;
+  mountEnemyViews(intro);
+  window.setTimeout(finishEncounterIntro, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 2400);
+}
+
+function finishEncounterIntro() {
+  const intro = $("#encounter-intro");
+  intro.hidden = true;
+  intro.innerHTML = "";
+  introPending = false;
+  $(".shell").inert = false;
+  render();
 }
 
 function update(action) {
   notice = "";
   const before = state.dice.length;
+  const wasInCombat = state.phase === "combat";
   action();
+  const newEncounter = !wasInCombat && state.phase === "combat";
+  if (newEncounter) {
+    introPending = true;
+    combatMinimized = false;
+    $(".shell").inert = true;
+  }
   save();
   render();
-  animateDice(state.dice.slice(before), (state.diceMods ?? []).slice(before));
+  animateDice(state.dice.slice(before), (state.diceMods ?? []).slice(before), newEncounter ? showEncounterIntro : null);
 }
 
-$("#party").addEventListener("click", event => {
-  const button = event.target.closest("[data-hero]");
-  if (button) update(() => { state.selected = button.dataset.hero; });
-});
+for (const party of [$("#party"), $("#combat-party")]) {
+  party.addEventListener("click", event => {
+    const button = event.target.closest("[data-hero]");
+    if (button) update(() => { state.selected = button.dataset.hero; });
+  });
+}
 $("#party").addEventListener("click", event => {
   const button = event.target.closest("[data-order]");
   if (button) update(() => reorder(state, button.dataset.order, Number(button.dataset.offset)));
@@ -233,9 +308,25 @@ $("#rules-button").addEventListener("click", () => $("#rules-dialog").showModal(
 $("#close-rules").addEventListener("click", () => $("#rules-dialog").close());
 $("#got-it").addEventListener("click", () => $("#rules-dialog").close());
 $("#journal-button").addEventListener("click", () => $("#journal-dialog").showModal());
+$("#combat-journal").addEventListener("click", () => $("#journal-dialog").showModal());
 $("#close-journal").addEventListener("click", () => $("#journal-dialog").close());
-$("#close-dice").addEventListener("click", () => { $("#dice-overlay").hidden = true; });
+function minimizeCombat() {
+  combatMinimized = true;
+  $("#combat-dialog").close();
+  $("#resume-combat").hidden = false;
+  $("#resume-combat").focus();
+}
+$("#combat-map").addEventListener("click", minimizeCombat);
+$("#combat-dialog").addEventListener("cancel", event => {
+  event.preventDefault();
+  minimizeCombat();
+});
+$("#resume-combat").addEventListener("click", () => {
+  combatMinimized = false;
+  syncCombatDialog();
+});
+$("#close-dice").addEventListener("click", finishDice);
 $("#dice-overlay").addEventListener("click", event => {
-  if (event.target.id === "dice-overlay") event.currentTarget.hidden = true;
+  if (event.target.id === "dice-overlay") finishDice();
 });
 render();

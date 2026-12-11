@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#161b19">
   <title>Four Against the Depths</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%232f493a'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-size='45' fill='%23dfc68f'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
   <div class="shell">
@@ -26,7 +26,7 @@
           <div class="map-panel panel">
             <div class="panel-heading map-heading">
               <div><p class="eyebrow">THE ROAD BELOW</p><h2>Dungeon map</h2><p class="map-instructions">Choose a glowing doorway to explore or revisit a chamber.</p></div>
-              <div class="map-tools"><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div><button id="journal-button" class="journal-button" aria-haspopup="dialog" aria-controls="journal-dialog">✧ Journal <span id="journal-count">0</span></button></div>
+              <div class="map-tools"><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div><button id="resume-combat" class="journal-button" hidden>Resume battle</button><button id="journal-button" class="journal-button" aria-haspopup="dialog" aria-controls="journal-dialog">✧ Journal <span id="journal-count">0</span></button></div>
             </div>
             <div class="map-stage">
               <div id="map" class="tile-map" aria-label="Dungeon map"></div>
@@ -40,12 +40,12 @@
             </div>
             <div class="map-footer"><span>DRAG OR SCROLL TO EXPLORE</span><span>THE HOLLOW THRONE AWAITS</span></div>
           </div>
-          <div class="encounter panel">
+          <div id="encounter-home"><div class="encounter panel" id="encounter-panel">
             <div class="panel-heading"><div><p class="eyebrow" id="room-kicker">CHAMBER 01</p><h2 id="room-title">The descent begins</h2></div><span class="status" id="room-status">AWAITING YOUR PARTY</span></div>
             <p class="room-description" id="room-description"></p>
             <div id="encounter-content"></div>
             <div class="action-area" id="actions"></div>
-          </div>
+          </div></div>
         </div>
       </section>
     </main>
@@ -64,9 +64,23 @@
     <div class="dialog-top"><div><p class="eyebrow">TALES FROM BELOW</p><h2>Adventure journal</h2></div><button id="close-journal" class="close-button" aria-label="Close journal">×</button></div>
     <ol id="log" aria-live="polite"></ol>
   </dialog>
+  <dialog id="combat-dialog" class="combat-dialog" aria-label="Combat">
+    <div class="combat-dialog-top">
+      <p class="eyebrow">BATTLE IN THE DEPTHS</p>
+      <div><button id="combat-journal" class="text-button">Journal</button><button id="combat-map" class="text-button">View map</button></div>
+    </div>
+    <div class="combat-layout">
+      <div id="combat-panel-slot"></div>
+      <aside class="combat-party" aria-label="Select an adventurer">
+        <h3>Marching order</h3><p id="combat-formation"></p>
+        <div id="combat-party" class="party"></div>
+      </aside>
+    </div>
+  </dialog>
+  <div id="encounter-intro" class="encounter-intro" aria-live="polite" hidden></div>
   <div id="dice-overlay" class="dice-overlay" hidden role="status" aria-live="polite">
     <div class="dice-tray"><p class="eyebrow">FATE IS CAST</p><div id="dice-stage" class="dice-stage"></div><p id="dice-result" class="dice-result"></p><button id="close-dice" class="dice-close">Continue</button></div>
   </div>
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=13"></script>
 </body>
 </html>

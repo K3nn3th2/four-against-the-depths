@@ -149,3 +149,32 @@
 .enemy-model .enemy-icon{position:absolute;color:#fff6;font-size:34px}
 .enemy-model canvas{position:relative;width:112px;height:112px}
 .enemy-model .enemy-icon{background:none;width:auto;height:auto}
+
+#resume-combat[hidden],.encounter-intro[hidden]{display:none}
+.combat-dialog{width:min(1050px,calc(100% - 24px));max-width:unset;max-height:calc(100dvh - 24px);padding:20px;overflow:auto;background:#f6f3e9;border-color:#bba16c;border-radius:14px}
+.combat-dialog::backdrop{background:#100d18d9}
+.combat-dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.combat-dialog-top .eyebrow{margin:0}
+.combat-dialog-top .text-button{color:#40564c;margin-left:12px}
+.combat-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,270px);gap:16px;align-items:start}
+.combat-dialog .encounter{min-height:0}
+.combat-party{grid-row:auto;padding:16px;background:#fffefa;border:1px solid #e3dbc6;border-radius:12px}
+.combat-party h3{margin:0;color:#253f3b;font:20px Georgia,serif}
+.combat-party p{font-size:10px;font-weight:700;color:#947650}
+.combat-party .party{grid-template-columns:1fr}
+.combat-party .hero-row{grid-template-columns:16px minmax(0,1fr)}
+.combat-party .order-controls{display:none}
+.encounter-intro{position:fixed;z-index:21;pointer-events:none;text-align:center;color:#fff4d8;text-shadow:0 2px 6px #000;white-space:nowrap;animation:enemy-emerge 2.4s cubic-bezier(.15,.7,.25,1) both}
+.emergence-models{display:flex;justify-content:center;align-items:center;filter:drop-shadow(0 0 18px #ee9e4977)}
+.emergence-model{position:relative;display:grid;place-items:center;width:clamp(85px,20vw,155px);height:clamp(85px,20vw,155px)}
+.emergence-model canvas{position:relative;width:100%;height:100%}
+.emergence-icon{position:absolute;color:#ffdc91;font-size:52px}
+.encounter-intro strong{font:700 18px Georgia,serif;letter-spacing:.04em}
+@keyframes enemy-emerge{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.05)}
+  16%{opacity:1}
+  75%,100%{opacity:1;transform:translate(calc(-50% + var(--emerge-x)),calc(-50% + var(--emerge-y))) scale(1)}
+}
+@media(max-width:700px){.combat-layout{grid-template-columns:1fr}.combat-party{grid-row:1}.combat-party .party{grid-template-columns:repeat(2,minmax(0,1fr))}.combat-party .hero-info{overflow:hidden}.combat-party .hero-role{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.combat-dialog{padding:12px}}
+@media(max-width:480px){.combat-party{padding:10px}.combat-party .hero-row{grid-template-columns:10px minmax(0,1fr);gap:3px}.combat-party .hero-card{gap:4px;padding:6px}.combat-party .hero-portrait{display:none}.combat-dialog .enemy-card{min-width:100%}}
+@media(prefers-reduced-motion:reduce){.encounter-intro{animation:none;transform:translate(calc(-50% + var(--emerge-x)),calc(-50% + var(--emerge-y)))}}

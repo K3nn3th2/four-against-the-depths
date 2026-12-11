@@ -13,6 +13,7 @@ python3 -m http.server 8000
 Visit <http://localhost:8000>. Your expedition is saved automatically in this browser. No account or network connection is required after the page loads.
 
 Enemies appear as animated 3D figures during combat. Browsers without WebGL show their icons instead.
+When enemies appear, close or wait for the dice display to see them emerge from the current map tile, then fight in the combat window. Use **View map** and **Resume battle** to switch between the map and combat.
 
 ## Rules
 
