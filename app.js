@@ -122,7 +122,8 @@ function animateDice(values) {
   stage.innerHTML = values.map((value, index) => `<div class="die die-${index}" aria-label="d6 showing ${value}"><span class="die-face front">${value}</span><span class="die-face back">${((value + 2) % 6) + 1}</span><span class="die-face right">${((value + 3) % 6) + 1}</span><span class="die-face left">${((value + 4) % 6) + 1}</span><span class="die-face top">${((value + 1) % 6) + 1}</span><span class="die-face bottom">${((value + 5) % 6) + 1}</span></div>`).join("");
   $("#dice-result").textContent = values.length === 2 ? `${values[0]} + ${values[1]} = ${values[0] + values[1]}` : `d6 result: ${values[0]}`;
   overlay.hidden = false;
-  window.setTimeout(() => overlay.hidden = true, 1050);
+  window.clearTimeout(animateDice.timer);
+  animateDice.timer = window.setTimeout(() => { overlay.hidden = true; }, 900);
 }
 
 function update(action) {
@@ -165,4 +166,7 @@ $("#restart-button").addEventListener("click", () => {
 $("#rules-button").addEventListener("click", () => $("#rules-dialog").showModal());
 $("#close-rules").addEventListener("click", () => $("#rules-dialog").close());
 $("#got-it").addEventListener("click", () => $("#rules-dialog").close());
+$("#dice-overlay").addEventListener("click", event => {
+  if (event.target.id === "dice-overlay") event.currentTarget.hidden = true;
+});
 render();
