@@ -19,13 +19,16 @@ const pick = (items, random) => items[Math.floor(random() * items.length)];
 const living = state => state.heroes.filter(hero => hero.hp > 0);
 const log = (state, text) => { state.log.unshift(text); state.log = state.log.slice(0, 40); };
 
-export function rollDice(state, count = 1, random = Math.random) {
+export function rollDice(state, count = 1, random = Math.random, mods = []) {
   const results = Array.from({ length: count }, () => Math.floor(random() * 6) + 1);
+  state.diceMods ??= [];
+  while (state.diceMods.length < state.dice.length) state.diceMods.push([]);
   state.dice.push(...results);
+  state.diceMods.push(...results.map(() => mods));
   return results;
 }
 
-const roll = (state, random) => rollDice(state, 1, random)[0];
+const roll = (state, random, mods = []) => rollDice(state, 1, random, mods)[0];
 
 export function ensureOrder(state) {
   const ids = state.heroes.map(hero => hero.id);
@@ -55,7 +58,7 @@ export function reorder(state, heroId, offset) {
 
 export function newGame() {
   return {
-    version: 3, order: heroes.map(hero => hero.id), room: 0, phase: "ready", gold: 0, potions: 3, round: 1,
+    version: 3, diceMods: [], order: heroes.map(hero => hero.id), room: 0, phase: "ready", gold: 0, potions: 3, round: 1,
     heroes: heroes.map(hero => ({ ...hero, hp: hero.maxHp, acted: false, skillUsed: false })),
     enemies: [], roomType: "entrance", selected: "warden", tiles: [], position: null, dice: [],
     log: ["Four adventurers stand at the threshold. Six ancient tile patterns wait in the dark."]
@@ -176,7 +179,7 @@ function finishAction(state, random) {
       const targets = frontLine(state);
       if (!targets.length) break;
       const target = pick(targets, random);
-      const die = roll(state, random);
+      const die = roll(state, random, target.defense ? [{ label: "DEF", value: target.defense }] : []);
       const defense = die + target.defense;
       if (die === 1 || defense < 4) {
         target.hp--;
@@ -211,7 +214,10 @@ export function act(state, heroId, kind, targetIndex = 0, random = Math.random) 
       target.hp -= 2;
       log(state, `${hero.name} casts Ember bolt, dealing 2 damage to ${target.name}.`);
     } else {
-      const die = roll(state, random);
+      const mods = [];
+      if (hero.bonus) mods.push({ label: "ATK", value: hero.bonus });
+      if (kind === "skill") mods.push({ label: "SKILL", value: 2 });
+      const die = roll(state, random, mods);
       const total = die + hero.bonus + (kind === "skill" ? 2 : 0);
       const hit = die !== 1 && total >= target.armor;
       if (hit) target.hp--;

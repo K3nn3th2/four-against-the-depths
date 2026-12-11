@@ -160,15 +160,25 @@ function render() {
   $("#log").innerHTML = state.log.map((entry, index) => `<li><span>${index === 0 ? "✦" : "·"}</span>${entry}</li>`).join("");
 }
 
-function animateDice(values) {
+function animateDice(values, mods = []) {
   if (!values.length) return;
   const overlay = $("#dice-overlay");
   const stage = $("#dice-stage");
-  stage.innerHTML = values.map((value, index) => `<div class="die die-${index}" aria-label="d6 showing ${value}"><span class="die-face front">${value}</span><span class="die-face back">${((value + 2) % 6) + 1}</span><span class="die-face right">${((value + 3) % 6) + 1}</span><span class="die-face left">${((value + 4) % 6) + 1}</span><span class="die-face top">${((value + 1) % 6) + 1}</span><span class="die-face bottom">${((value + 5) % 6) + 1}</span></div>`).join("");
-  $("#dice-result").textContent = values.length === 2 ? `${values[0]} + ${values[1]} = ${values[0] + values[1]}` : `d6 result: ${values[0]}`;
+  const face = (value, shift) => ((value + shift) % 6) + 1;
+  stage.innerHTML = values.map((value, index) => {
+    const dieMods = mods[index] ?? [];
+    const total = value + dieMods.reduce((sum, mod) => sum + mod.value, 0);
+    const start = 1.0;
+    return `<div class="die-slot"><div class="die die-${index}" aria-label="d6 showing ${value}"><span class="die-face front">${value}</span><span class="die-face back">${face(value, 2)}</span><span class="die-face right">${face(value, 3)}</span><span class="die-face left">${face(value, 4)}</span><span class="die-face top">${face(value, 1)}</span><span class="die-face bottom">${face(value, 5)}</span></div>
+      <div class="mods">${dieMods.map((mod, order) => `<span class="mod mod-${mod.label.toLowerCase()} ${mod.value < 0 ? "negative" : ""}" style="animation-delay:${start + order * 0.45}s">${mod.value > 0 ? "+" : "−"}${Math.abs(mod.value)}<small>${mod.label}</small></span>`).join("")}</div>
+      ${dieMods.length ? `<div class="die-total" style="animation-delay:${start + dieMods.length * 0.45 + 0.1}s">= ${total}</div>` : ""}</div>`;
+  }).join("");
+  const anyMods = mods.some(list => list?.length);
+  $("#dice-result").textContent = anyMods ? "" : values.length === 2 ? `${values[0]} + ${values[1]} = ${values[0] + values[1]}` : values.length === 1 ? `d6 result: ${values[0]}` : "";
   overlay.hidden = false;
   window.clearTimeout(animateDice.timer);
-  animateDice.timer = window.setTimeout(() => { overlay.hidden = true; }, 900);
+  const longest = Math.max(0, ...values.map((_, index) => mods[index]?.length ?? 0));
+  animateDice.timer = window.setTimeout(() => { overlay.hidden = true; }, 2800 + longest * 450);
 }
 
 function update(action) {
@@ -177,7 +187,7 @@ function update(action) {
   action();
   save();
   render();
-  animateDice(state.dice.slice(before));
+  animateDice(state.dice.slice(before), (state.diceMods ?? []).slice(before));
 }
 
 $("#party").addEventListener("click", event => {
