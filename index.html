@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#161b19">
   <title>Four Against the Depths</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%232f493a'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-size='45' fill='%23dfc68f'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
   <div class="shell">
@@ -24,10 +24,21 @@
       <section class="dashboard" aria-label="Dungeon expedition">
         <div class="main-column">
           <div class="map-panel panel">
-            <div class="panel-heading"><div><p class="eyebrow">THE ROAD BELOW</p><h2>Dungeon tiles</h2></div><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div></div>
-            <p class="map-instructions">Choose a glowing doorway to roll a new tile or revisit a chamber.</p>
-            <div id="map" class="tile-map" aria-label="Dungeon map"></div>
-            <div class="map-footer"><span>DRAG OR SCROLL TO EXPLORE THE MAP</span><span>THE HOLLOW THRONE AWAITS</span></div>
+            <div class="panel-heading map-heading">
+              <div><p class="eyebrow">THE ROAD BELOW</p><h2>Dungeon map</h2><p class="map-instructions">Choose a glowing doorway to explore or revisit a chamber.</p></div>
+              <div class="map-tools"><div class="map-legend"><span class="legend-dot"></span> CURRENT LOCATION</div><button id="journal-button" class="journal-button" aria-haspopup="dialog" aria-controls="journal-dialog">✧ Journal <span id="journal-count">0</span></button></div>
+            </div>
+            <div class="map-stage">
+              <div id="map" class="tile-map" aria-label="Dungeon map"></div>
+              <aside class="map-party" aria-label="Your party">
+                <div class="party-heading"><div><p class="eyebrow">YOUR PARTY</p><h2>Adventurers <span>/ 04</span></h2></div><span class="party-symbol">✣</span></div>
+                <p class="party-hint">Choose a hero to act.</p>
+                <div id="party" class="party"></div>
+                <div class="supplies panel"><div><span>◈</span><small>GOLD</small><strong id="gold">0</strong></div><div><span>✚</span><small>POTIONS</small><strong id="potions">0</strong></div></div>
+                <p class="save-note"><span>●</span> YOUR JOURNEY SAVES AUTOMATICALLY</p>
+              </aside>
+            </div>
+            <div class="map-footer"><span>DRAG OR SCROLL TO EXPLORE</span><span>THE HOLLOW THRONE AWAITS</span></div>
           </div>
           <div class="encounter panel">
             <div class="panel-heading"><div><p class="eyebrow" id="room-kicker">CHAMBER 01</p><h2 id="room-title">The descent begins</h2></div><span class="status" id="room-status">AWAITING YOUR PARTY</span></div>
@@ -35,19 +46,7 @@
             <div id="encounter-content"></div>
             <div class="action-area" id="actions"></div>
           </div>
-          <div class="journal panel">
-            <div class="panel-heading"><div><p class="eyebrow">TALES FROM BELOW</p><h2>Adventure log</h2></div><span class="journal-icon">✧</span></div>
-            <ol id="log" aria-live="polite"></ol>
-          </div>
         </div>
-
-        <aside>
-          <div class="party-heading"><div><p class="eyebrow">STRENGTH IN NUMBERS</p><h2>Your party <span> / 04</span></h2></div><span class="party-symbol">✣</span></div>
-          <p class="party-hint">Select an adventurer to take action.</p>
-          <div id="party" class="party"></div>
-          <div class="supplies panel"><div><span>◈</span><small>GOLD</small><strong id="gold">0</strong></div><div><span>✚</span><small>POTIONS</small><strong id="potions">0</strong></div></div>
-          <p class="save-note"><span>●</span> YOUR JOURNEY SAVES AUTOMATICALLY</p>
-        </aside>
       </section>
     </main>
     <footer><span>FOUR AGAINST THE DEPTHS</span><span>FORTUNE FAVORS THE BOLD ✦</span></footer>
@@ -61,9 +60,13 @@
     <h3>Between the rolls</h3><p>Potions restore 3 health to the selected living hero and don't use an action. Fallen heroes cannot be revived. Clear rooms to earn gold, and find supplies and healing along the way. Your progress saves automatically in this browser.</p>
     <button class="primary-button" id="got-it">Understood</button>
   </dialog>
+  <dialog id="journal-dialog" class="journal-dialog">
+    <div class="dialog-top"><div><p class="eyebrow">TALES FROM BELOW</p><h2>Adventure journal</h2></div><button id="close-journal" class="close-button" aria-label="Close journal">×</button></div>
+    <ol id="log" aria-live="polite"></ol>
+  </dialog>
   <div id="dice-overlay" class="dice-overlay" hidden role="status" aria-live="polite">
     <div class="dice-tray"><p class="eyebrow">FATE IS CAST</p><div id="dice-stage" class="dice-stage"></div><p id="dice-result" class="dice-result"></p><button id="close-dice" class="dice-close">Continue</button></div>
   </div>
-  <script type="module" src="./app.js?v=5"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ function iconForTile(tile) {
 function renderMap() {
   const tiles = state.tiles;
   if (!tiles.length) {
-    $("#map").innerHTML = `<div class="map-empty"><span class="map-orb">✦</span><strong>Roll the entrance tile</strong><small>Six room patterns. One way down.</small></div>`;
+    $("#map").innerHTML = `<div class="map-empty"><span class="map-orb">✦</span><strong>The dungeon awaits</strong><small>Roll the entrance tile and choose your first path.</small><button class="map-start-button" id="start-dungeon">Roll entrance tile <span>→</span></button></div>`;
     return;
   }
   const minX = Math.min(...tiles.map(tile => tile.x));
@@ -47,13 +47,20 @@ function renderMap() {
   const cellSize = 82;
   const width = (maxX - minX + 1) * cellSize + 20;
   const height = (maxY - minY + 1) * cellSize + 20;
-  $("#map").innerHTML = `<div class="tile-canvas" style="width:${width}px;height:${height}px">${tiles.map(tile => {
+  $("#map").innerHTML = `<div class="tile-canvas" style="width:${width}px;height:${height}px">${tiles.map(tile => `<span class="torch-glow ${state.position?.x === tile.x && state.position?.y === tile.y ? "current" : ""}" style="left:${(tile.x - minX) * cellSize + 51}px;top:${(tile.y - minY) * cellSize + 51}px;animation-delay:${-(tile.number * 0.7).toFixed(1)}s"></span>`).join("")}${tiles.map(tile => {
     const current = state.position?.x === tile.x && state.position?.y === tile.y;
     const roomShapes = [
       [20, 20, 62, 62], [12, 25, 70, 57],
       [25, 12, 57, 70], [16, 16, 66, 66]
     ];
     const [left, top, right, bottom] = roomShapes[tile.number % roomShapes.length];
+    const floor = [
+      `M ${left} ${top} H ${right} V ${bottom} H ${left} Z`,
+      ...(tile.exits.includes(0) ? [`M 35 0 H 47 V ${top} H 35 Z`] : []),
+      ...(tile.exits.includes(1) ? [`M ${right} 35 H 82 V 47 H ${right} Z`] : []),
+      ...(tile.exits.includes(2) ? [`M 35 ${bottom} H 47 V 82 H 35 Z`] : []),
+      ...(tile.exits.includes(3) ? [`M 0 35 H ${left} V 47 H 0 Z`] : [])
+    ].join(" ");
     const walls = [
       tile.exits.includes(0)
         ? `M ${left} ${top} H 35 M 47 ${top} H ${right} M 35 ${top} V 0 M 47 ${top} V 0`
@@ -76,7 +83,7 @@ function renderMap() {
       const arrow = ["↑", "→", "↓", "←"][direction];
       return `<button class="doorway direction-${direction} ${canChoose ? "available" : ""}" data-direction="${direction}" ${canChoose ? "" : "disabled"} aria-label="${directions[direction].name} doorway">${arrow}</button>`;
     }).join("");
-    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><svg class="tile-artwork" viewBox="0 0 82 82" role="img" aria-label="${tile.number === 1 ? "Entrance" : `Tile ${tile.number}`} with ${tile.exits.map(direction => directions[direction].name).join(", ")} exits"><path class="tile-walls" d="${walls}"/><circle class="tile-marker" cx="11" cy="11" r="9"/><text class="tile-marker-text" x="11" y="14">${marker}</text>${specialIcon ? `<text class="tile-symbol" x="41" y="47">${specialIcon}</text>` : ""}<g class="tile-door-markers">${tile.exits.map(direction => {
+    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><svg class="tile-artwork" viewBox="0 0 82 82" role="img" aria-label="${tile.number === 1 ? "Entrance" : `Tile ${tile.number}`} with ${tile.exits.map(direction => directions[direction].name).join(", ")} exits"><path class="tile-floor" d="${floor}"/><path class="tile-walls" d="${walls}"/><circle class="tile-marker" cx="11" cy="11" r="9"/><text class="tile-marker-text" x="11" y="14">${marker}</text>${specialIcon ? `<text class="tile-symbol" x="41" y="47">${specialIcon}</text>` : ""}<g class="tile-door-markers">${tile.exits.map(direction => {
       const positions = ["x=\"36\" y=\"0\" width=\"10\" height=\"5\"", "x=\"77\" y=\"36\" width=\"5\" height=\"10\"", "x=\"36\" y=\"77\" width=\"10\" height=\"5\"", "x=\"0\" y=\"36\" width=\"5\" height=\"10\""];
       return `<rect ${positions[direction]}/>`;
     }).join("")}</g></svg>${buttons}</div>`;
@@ -89,6 +96,7 @@ function render() {
   $(".chapter-label strong").innerHTML = `${String(Math.max(1, state.room)).padStart(2, "0")} <i>/</i> 09`;
   $("#gold").textContent = state.gold;
   $("#potions").textContent = state.potions;
+  $("#journal-count").textContent = state.log.length;
   $(".save-note").textContent = notice || (saveAvailable ? "● YOUR JOURNEY SAVES AUTOMATICALLY" : "● SAVE UNAVAILABLE — PROGRESS WILL NOT PERSIST");
   renderMap();
 
@@ -130,7 +138,7 @@ function render() {
       ${hero.id === "cleric" ? `<label>BLESSING TARGET<select id="heal-target">${state.heroes.map((member, index) => `<option value="${index}" ${member.hp <= 0 || member.hp === member.maxHp ? "disabled" : ""}>${member.name} (${member.hp}/${member.maxHp} HP)</option>`).join("")}</select></label>` : ""}
       <div class="combat-buttons"><button class="primary-button" id="attack" ${disabled}>⚔ &nbsp; Attack <small>ROLL 1D6</small></button><button class="secondary-button" id="skill" ${disabled || hero.skillUsed || (hero.id === "cleric" && !state.heroes.some(member => member.hp > 0 && member.hp < member.maxHp)) ? "disabled" : ""}>✦ &nbsp; ${hero.skill}<small>${hero.skillUsed ? "USED THIS ENCOUNTER" : hero.detail}</small></button></div></div>`;
   } else if (state.phase === "ready") {
-    actions = !state.tiles.length ? `<button class="primary-button explore-button" id="start-dungeon">Roll entrance tile <span>✦</span></button>` : `<span class="action-hint">Choose a glowing doorway on the map to roll the next tile.</span>`;
+    actions = !state.tiles.length ? `<span class="action-hint">Roll the entrance tile from the map to begin.</span>` : `<span class="action-hint">Choose a glowing doorway on the map to roll the next tile.</span>`;
   } else {
     actions = `<button class="primary-button" id="play-again">Begin a new expedition →</button>`;
   }
@@ -164,6 +172,10 @@ $("#party").addEventListener("click", event => {
   if (button) update(() => { state.selected = button.dataset.hero; });
 });
 $("#map").addEventListener("click", event => {
+  if (event.target.closest("#start-dungeon")) {
+    update(() => startDungeon(state));
+    return;
+  }
   const button = event.target.closest("[data-direction]");
   if (button) update(() => move(state, Number(button.dataset.direction)));
 });
@@ -190,6 +202,8 @@ $("#restart-button").addEventListener("click", () => {
 $("#rules-button").addEventListener("click", () => $("#rules-dialog").showModal());
 $("#close-rules").addEventListener("click", () => $("#rules-dialog").close());
 $("#got-it").addEventListener("click", () => $("#rules-dialog").close());
+$("#journal-button").addEventListener("click", () => $("#journal-dialog").showModal());
+$("#close-journal").addEventListener("click", () => $("#journal-dialog").close());
 $("#close-dice").addEventListener("click", () => { $("#dice-overlay").hidden = true; });
 $("#dice-overlay").addEventListener("click", event => {
   if (event.target.id === "dice-overlay") event.currentTarget.hidden = true;
