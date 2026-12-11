@@ -1,0 +1,8 @@
+{
+  "name": "four-against-the-depths",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
