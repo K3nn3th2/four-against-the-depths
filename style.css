@@ -145,7 +145,7 @@
 @keyframes mod-pop{0%{opacity:0;transform:translateY(-26px) scale(.3)}70%{opacity:1;transform:translateY(3px) scale(1.25)}100%{opacity:1;transform:none}}
 @keyframes total-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 
-.enemy-model{position:relative;display:grid;place-items:center;width:96px;height:96px;flex:none;background:radial-gradient(circle at 50% 70%,#4a3a5a,#1d1b26);border:1px solid #d4bd82}
+.enemy-model{position:relative;display:grid;place-items:center;width:112px;height:112px;flex:none;background:radial-gradient(circle at 50% 65%,#40333d,#15141b);border:1px solid #9b805b}
 .enemy-model .enemy-icon{position:absolute;color:#fff6;font-size:34px}
-.enemy-model canvas{position:relative;width:96px;height:96px}
+.enemy-model canvas{position:relative;width:112px;height:112px}
 .enemy-model .enemy-icon{background:none;width:auto;height:auto}

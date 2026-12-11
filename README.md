@@ -12,6 +12,8 @@ python3 -m http.server 8000
 
 Visit <http://localhost:8000>. Your expedition is saved automatically in this browser. No account or network connection is required after the page loads.
 
+Enemies appear as animated 3D figures during combat. Browsers without WebGL show their icons instead.
+
 ## Rules
 
 Roll one of six entrance tiles, then select an open doorway to roll and place each new tile. A second die determines the tile's event. Re-entering a connected tile is allowed, so the map grows in the directions you choose.
@@ -24,4 +26,4 @@ This is an independent game with original tables, names, mechanics, and content.
 
 ## Development
 
-The app has no dependencies or build step. Run its engine tests with `node --test`.
+The app has no build step; its Three.js renderer is bundled locally. Run its engine tests with `node --test`.

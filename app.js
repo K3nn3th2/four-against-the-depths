@@ -1,5 +1,5 @@
 import { act, currentShape, ensureOrder, frontLine, move, newGame, reorder, startDungeon, usePotion } from "./game.js";
-import { mountEnemyViews } from "./enemies3d.js";
+import { mountEnemyViews } from "./enemies3d.js?v=12";
 import { directions, doorway } from "./dungeon.js";
 
 const key = "four-against-the-depths-v1";
