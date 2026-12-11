@@ -1,4 +1,4 @@
-import { act, move, newGame, rollDice, startDungeon, usePotion } from "./game.js";
+import { act, currentShape, ensureOrder, frontLine, move, newGame, reorder, startDungeon, usePotion } from "./game.js";
 import { directions, doorway } from "./dungeon.js";
 
 const key = "four-against-the-depths-v1";
@@ -19,6 +19,7 @@ try {
   notice = `Could not load your saved expedition: ${error.message}. Starting a new game.`;
 }
 state ??= newGame();
+ensureOrder(state);
 lastDiceCount = state.dice.length;
 
 function save() {
@@ -49,32 +50,32 @@ function renderMap() {
   const height = (maxY - minY + 1) * cellSize + 20;
   $("#map").innerHTML = `<div class="tile-canvas" style="width:${width}px;height:${height}px">${tiles.map(tile => `<span class="torch-glow ${state.position?.x === tile.x && state.position?.y === tile.y ? "current" : ""}" style="left:${(tile.x - minX) * cellSize + 51}px;top:${(tile.y - minY) * cellSize + 51}px;animation-delay:${-(tile.number * 0.7).toFixed(1)}s"></span>`).join("")}${tiles.map(tile => {
     const current = state.position?.x === tile.x && state.position?.y === tile.y;
-    const roomShapes = [
-      [20, 20, 62, 62], [12, 25, 70, 57],
-      [25, 12, 57, 70], [16, 16, 66, 66]
-    ];
-    const [left, top, right, bottom] = roomShapes[tile.number % roomShapes.length];
-    const floor = [
-      `M ${left} ${top} H ${right} V ${bottom} H ${left} Z`,
-      ...(tile.exits.includes(0) ? [`M 35 0 H 47 V ${top} H 35 Z`] : []),
-      ...(tile.exits.includes(1) ? [`M ${right} 35 H 82 V 47 H ${right} Z`] : []),
-      ...(tile.exits.includes(2) ? [`M 35 ${bottom} H 47 V 82 H 35 Z`] : []),
-      ...(tile.exits.includes(3) ? [`M 0 35 H ${left} V 47 H 0 Z`] : [])
-    ].join(" ");
-    const walls = [
-      tile.exits.includes(0)
-        ? `M ${left} ${top} H 35 M 47 ${top} H ${right} M 35 ${top} V 0 M 47 ${top} V 0`
-        : `M ${left} ${top} H ${right}`,
-      tile.exits.includes(1)
-        ? `M ${right} ${top} V 35 M ${right} 47 V ${bottom} M ${right} 35 H 82 M ${right} 47 H 82`
-        : `M ${right} ${top} V ${bottom}`,
-      tile.exits.includes(2)
-        ? `M ${left} ${bottom} H 35 M 47 ${bottom} H ${right} M 35 ${bottom} V 82 M 47 ${bottom} V 82`
-        : `M ${left} ${bottom} H ${right}`,
-      tile.exits.includes(3)
-        ? `M ${left} ${top} V 35 M ${left} 47 V ${bottom} M ${left} 35 H 0 M ${left} 47 H 0`
-        : `M ${left} ${top} V ${bottom}`
-    ].join(" ");
+    const lo = 31, hi = 51;
+    const has = direction => tile.exits.includes(direction);
+    let floor, walls;
+    if (tile.shape === "corridor") {
+      floor = [`M ${lo} ${lo} H ${hi} V ${hi} H ${lo} Z`,
+        has(0) ? `M ${lo} 0 H ${hi} V ${lo} H ${lo} Z` : "", has(1) ? `M ${hi} ${lo} H 82 V ${hi} H ${hi} Z` : "",
+        has(2) ? `M ${lo} ${hi} H ${hi} V 82 H ${lo} Z` : "", has(3) ? `M 0 ${lo} H ${lo} V ${hi} H 0 Z` : ""].join(" ");
+      walls = [
+        has(0) ? `M ${lo} 0 V ${lo} M ${hi} 0 V ${lo}` : `M ${lo} ${lo} H ${hi}`,
+        has(1) ? `M ${hi} ${lo} H 82 M ${hi} ${hi} H 82` : `M ${hi} ${lo} V ${hi}`,
+        has(2) ? `M ${lo} ${hi} V 82 M ${hi} ${hi} V 82` : `M ${lo} ${hi} H ${hi}`,
+        has(3) ? `M 0 ${lo} H ${lo} M 0 ${hi} H ${lo}` : `M ${lo} ${lo} V ${hi}`
+      ].join(" ");
+    } else {
+      const roomShapes = [[20, 20, 62, 62], [12, 25, 70, 57], [25, 12, 57, 70], [16, 16, 66, 66]];
+      const [left, top, right, bottom] = roomShapes[tile.number % roomShapes.length];
+      floor = [`M ${left} ${top} H ${right} V ${bottom} H ${left} Z`,
+        has(0) ? `M ${lo} 0 H ${hi} V ${top} H ${lo} Z` : "", has(1) ? `M ${right} ${lo} H 82 V ${hi} H ${right} Z` : "",
+        has(2) ? `M ${lo} ${bottom} H ${hi} V 82 H ${lo} Z` : "", has(3) ? `M 0 ${lo} H ${left} V ${hi} H 0 Z` : ""].join(" ");
+      walls = [
+        has(0) ? `M ${left} ${top} H ${lo} M ${hi} ${top} H ${right} M ${lo} ${top} V 0 M ${hi} ${top} V 0` : `M ${left} ${top} H ${right}`,
+        has(1) ? `M ${right} ${top} V ${lo} M ${right} ${hi} V ${bottom} M ${right} ${lo} H 82 M ${right} ${hi} H 82` : `M ${right} ${top} V ${bottom}`,
+        has(2) ? `M ${left} ${bottom} H ${lo} M ${hi} ${bottom} H ${right} M ${lo} ${bottom} V 82 M ${hi} ${bottom} V 82` : `M ${left} ${bottom} H ${right}`,
+        has(3) ? `M ${left} ${top} V ${lo} M ${left} ${hi} V ${bottom} M ${left} ${lo} H 0 M ${left} ${hi} H 0` : `M ${left} ${top} V ${bottom}`
+      ].join(" ");
+    }
     const specialIcon = tile.type === "encounter" || tile.type === "entrance" ? "" : iconForTile(tile);
     const marker = tile.number === 1 ? "1" : String(tile.number);
     const buttons = tile.exits.map(direction => {
@@ -83,7 +84,7 @@ function renderMap() {
       const arrow = ["↑", "→", "↓", "←"][direction];
       return `<button class="doorway direction-${direction} ${canChoose ? "available" : ""}" data-direction="${direction}" ${canChoose ? "" : "disabled"} aria-label="${directions[direction].name} doorway">${arrow}</button>`;
     }).join("");
-    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><svg class="tile-artwork" viewBox="0 0 82 82" role="img" aria-label="${tile.number === 1 ? "Entrance" : `Tile ${tile.number}`} with ${tile.exits.map(direction => directions[direction].name).join(", ")} exits"><path class="tile-floor" d="${floor}"/><path class="tile-walls" d="${walls}"/><circle class="tile-marker" cx="11" cy="11" r="9"/><text class="tile-marker-text" x="11" y="14">${marker}</text>${specialIcon ? `<text class="tile-symbol" x="41" y="47">${specialIcon}</text>` : ""}<g class="tile-door-markers">${tile.exits.map(direction => {
+    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><svg class="tile-artwork" viewBox="0 0 82 82" role="img" aria-label="${tile.number === 1 ? "Entrance" : tile.shape === "corridor" ? `Corridor ${tile.number}` : `Room ${tile.number}`} with ${tile.exits.map(direction => directions[direction].name).join(", ")} exits"><path class="tile-floor" d="${floor}"/><path class="tile-walls" d="${walls}"/><circle class="tile-marker" cx="11" cy="11" r="9"/><text class="tile-marker-text" x="11" y="14">${marker}</text>${specialIcon ? `<text class="tile-symbol" x="41" y="47">${specialIcon}</text>` : ""}<g class="tile-door-markers">${tile.exits.map(direction => {
       const positions = ["x=\"36\" y=\"0\" width=\"10\" height=\"5\"", "x=\"77\" y=\"36\" width=\"5\" height=\"10\"", "x=\"36\" y=\"77\" width=\"10\" height=\"5\"", "x=\"0\" y=\"36\" width=\"5\" height=\"10\""];
       return `<rect ${positions[direction]}/>`;
     }).join("")}</g></svg>${buttons}</div>`;
@@ -100,12 +101,24 @@ function render() {
   $(".save-note").textContent = notice || (saveAvailable ? "● YOUR JOURNEY SAVES AUTOMATICALLY" : "● SAVE UNAVAILABLE — PROGRESS WILL NOT PERSIST");
   renderMap();
 
-  $("#party").innerHTML = state.heroes.map(member => `
+  const inCombat = state.phase === "combat";
+  const front = new Set(frontLine(state).map(member => member.id));
+  const corridor = currentShape(state) === "corridor";
+  $("#party").innerHTML = state.order.map((id, index) => {
+    const member = state.heroes.find(item => item.id === id);
+    const status = member.hp <= 0 ? "FALLEN" : corridor && !front.has(id) ? "BEHIND" : member.acted && inCombat ? "ACTED" : "READY";
+    return `<div class="hero-row ${corridor && member.hp > 0 && !front.has(id) ? "behind" : ""}">
+    <span class="rank">${index + 1}</span>
     <button class="hero-card ${member.id === state.selected ? "selected" : ""} ${member.hp <= 0 ? "fallen" : ""}" data-hero="${member.id}" ${member.hp <= 0 ? "disabled" : ""} aria-pressed="${member.id === state.selected}">
       <span class="hero-portrait ${member.id}">${member.icon}</span>
-      <span class="hero-info"><span class="hero-name">${member.name} <small>${member.hp <= 0 ? "FALLEN" : member.acted && state.phase === "combat" ? "ACTED" : "READY"}</small></span><span class="hero-role">${member.role} <span>·</span> ATK +${member.bonus} <span>·</span> DEF +${member.defense}</span><span class="health-track"><span style="width:${Math.max(0, member.hp / member.maxHp * 100)}%"></span></span></span>
+      <span class="hero-info"><span class="hero-name">${member.name} <small>${status}</small></span><span class="hero-role">${member.role} <span>·</span> ATK +${member.bonus} <span>·</span> DEF +${member.defense}</span><span class="health-track"><span style="width:${Math.max(0, member.hp / member.maxHp * 100)}%"></span></span></span>
       <span class="hp">${member.hp}<small>/${member.maxHp} HP</small></span>
-    </button>`).join("");
+    </button>
+    <span class="order-controls"><button data-order="${id}" data-offset="-1" aria-label="Move ${member.name} forward" ${inCombat || index === 0 ? "disabled" : ""}>▲</button><button data-order="${id}" data-offset="1" aria-label="Move ${member.name} back" ${inCombat || index === state.order.length - 1 ? "disabled" : ""}>▼</button></span>
+  </div>`;
+  }).join("");
+  $("#party-hint").textContent = inCombat ? "Marching order is locked during a fight." : "Marching order: front to back. Use the arrows to reorder.";
+  $("#party-formation").textContent = corridor ? "CORRIDOR · ONLY THE FRONT TWO FIGHT" : "ROOM · EVERYONE FIGHTS IN ORDER";
 
   const descriptions = {
     entrance: ["The descent begins", "Roll the entrance tile, then choose a glowing doorway. The dungeon is built one piece at a time.", "AWAITING THE FIRST TILE"],
@@ -133,7 +146,7 @@ function render() {
   const potionDisabled = !hero || hero.hp <= 0 || hero.hp === hero.maxHp || !state.potions || ["won", "lost"].includes(state.phase);
   let actions = "";
   if (state.phase === "combat" && hero) {
-    const disabled = hero.acted ? "disabled" : "";
+    const disabled = hero.acted || !front.has(hero.id) ? "disabled" : "";
     actions = `<div class="combat-controls"><label>ENEMY TARGET<select id="enemy-target">${state.enemies.map((enemy, index) => `<option value="${index}">${enemy.name} (${enemy.hp} HP)</option>`).join("")}</select></label>
       ${hero.id === "cleric" ? `<label>BLESSING TARGET<select id="heal-target">${state.heroes.map((member, index) => `<option value="${index}" ${member.hp <= 0 || member.hp === member.maxHp ? "disabled" : ""}>${member.name} (${member.hp}/${member.maxHp} HP)</option>`).join("")}</select></label>` : ""}
       <div class="combat-buttons"><button class="primary-button" id="attack" ${disabled}>⚔ &nbsp; Attack <small>ROLL 1D6</small></button><button class="secondary-button" id="skill" ${disabled || hero.skillUsed || (hero.id === "cleric" && !state.heroes.some(member => member.hp > 0 && member.hp < member.maxHp)) ? "disabled" : ""}>✦ &nbsp; ${hero.skill}<small>${hero.skillUsed ? "USED THIS ENCOUNTER" : hero.detail}</small></button></div></div>`;
@@ -170,6 +183,10 @@ function update(action) {
 $("#party").addEventListener("click", event => {
   const button = event.target.closest("[data-hero]");
   if (button) update(() => { state.selected = button.dataset.hero; });
+});
+$("#party").addEventListener("click", event => {
+  const button = event.target.closest("[data-order]");
+  if (button) update(() => reorder(state, button.dataset.order, Number(button.dataset.offset)));
 });
 $("#map").addEventListener("click", event => {
   if (event.target.closest("#start-dungeon")) {

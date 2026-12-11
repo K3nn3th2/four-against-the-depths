@@ -11,7 +11,7 @@ const entrances = [
 const layouts = [[2], [1], [3], [2, 1], [2, 3], [1, 2, 3]];
 
 export function entranceTile(die) {
-  return { x: 0, y: 0, exits: entrances[die - 1], number: 1, type: "entrance" };
+  return { x: 0, y: 0, exits: entrances[die - 1], number: 1, type: "entrance", shape: "room" };
 }
 
 export function nextTile(tiles, current, direction, die, number) {
@@ -20,14 +20,12 @@ export function nextTile(tiles, current, direction, die, number) {
   const y = current.y + step.dy;
   const entry = (direction + 2) % 4;
   const exits = [entry, ...layouts[die - 1].map(offset => (entry + offset) % 4)];
-  return {
-    x, y, number, type: "encounter",
-    exits: exits.filter(exit => {
+  const kept = exits.filter(exit => {
       if (exit === entry) return true;
       const neighbor = tileAt(tiles, x + directions[exit].dx, y + directions[exit].dy);
       return !neighbor || neighbor.exits.includes((exit + 2) % 4);
-    })
-  };
+    });
+  return { x, y, number, type: "encounter", exits: kept, shape: layouts[die - 1].length === 1 ? "corridor" : "room" };
 }
 
 export function tileAt(tiles, x, y) {

@@ -125,3 +125,12 @@
 .doorway.available{box-shadow:0 0 0 2px #120d0c,0 0 14px 3px #ffb347}
 .map-footer{color:#8c82a0}
 @keyframes torch-flicker{0%,100%{opacity:1;transform:scale(1)}20%{opacity:.86;transform:scale(.97)}45%{opacity:1;transform:scale(1.03)}70%{opacity:.9;transform:scale(.985)}}
+
+.party-formation{margin:0 0 10px;color:#ffcf75;font-size:8px;font-weight:700;letter-spacing:.12em}
+.hero-row{display:grid;grid-template-columns:16px minmax(0,1fr) 26px;align-items:center;gap:6px}
+.hero-row .rank{color:#ffcf75;font-size:11px;font-weight:700;text-align:center}
+.hero-row.behind .hero-card{opacity:.55}
+.order-controls{display:grid;gap:3px}
+.order-controls button{width:26px;height:22px;border:1px solid #6d8b82;border-radius:6px;background:#1c3d43;color:#ffe3b0;font-size:9px;padding:0}
+.order-controls button:hover:not(:disabled){background:#2f5f60}
+@media(max-width:700px){.map-party .party{grid-template-columns:1fr}}

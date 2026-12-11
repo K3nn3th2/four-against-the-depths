@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, move, newGame, startDungeon, usePotion } from "./game.js";
+import { act, frontLine, move, newGame, reorder, startDungeon, usePotion } from "./game.js";
 
 const high = () => 0.99;
 const low = () => 0;
@@ -77,4 +77,39 @@ test("potions heal living heroes without consuming their action", () => {
   game.heroes[0].hp = 0;
   usePotion(game, "warden");
   assert.equal(game.potions, 2);
+});
+
+test("marching order can change outside combat only", () => {
+  const game = newGame();
+  reorder(game, "cleric", -1);
+  assert.deepEqual(game.order, ["warden", "rogue", "cleric", "mage"]);
+  game.phase = "combat";
+  reorder(game, "cleric", -1);
+  assert.deepEqual(game.order, ["warden", "rogue", "cleric", "mage"]);
+});
+
+test("only the first two in marching order fight in a corridor", () => {
+  const game = newGame();
+  startDungeon(game, high);
+  move(game, 0, high);
+  game.tiles.at(-1).shape = "corridor";
+  game.enemies = [{ name: "Test", hp: 20, maxHp: 20, armor: 10, tier: "minion" }];
+  game.phase = "combat";
+  assert.deepEqual(frontLine(game).map(hero => hero.id), ["warden", "rogue"]);
+  act(game, "mage", "attack", 0, high);
+  assert.equal(game.heroes[2].acted, false);
+  act(game, "warden", "attack", 0, high);
+  act(game, "rogue", "attack", 0, high);
+  assert.equal(game.round, 2);
+});
+
+test("every living hero fights in a room, and a fallen front hero is replaced", () => {
+  const game = newGame();
+  startDungeon(game, high);
+  move(game, 0, high);
+  game.tiles.at(-1).shape = "corridor";
+  game.heroes[0].hp = 0;
+  assert.deepEqual(frontLine(game).map(hero => hero.id), ["rogue", "mage"]);
+  game.tiles.at(-1).shape = "room";
+  assert.equal(frontLine(game).length, 3);
 });

@@ -27,9 +27,35 @@ export function rollDice(state, count = 1, random = Math.random) {
 
 const roll = (state, random) => rollDice(state, 1, random)[0];
 
+export function ensureOrder(state) {
+  const ids = state.heroes.map(hero => hero.id);
+  const order = Array.isArray(state.order) ? state.order.filter(id => ids.includes(id)) : [];
+  state.order = [...order, ...ids.filter(id => !order.includes(id))];
+}
+
+export function currentShape(state) {
+  return (state.position && tileAt(state.tiles, state.position.x, state.position.y)?.shape) || "room";
+}
+
+// Living heroes in marching order; a corridor only has room for the first two.
+export function frontLine(state) {
+  ensureOrder(state);
+  const fighters = state.order.map(id => state.heroes.find(hero => hero.id === id)).filter(hero => hero && hero.hp > 0);
+  return currentShape(state) === "corridor" ? fighters.slice(0, 2) : fighters;
+}
+
+export function reorder(state, heroId, offset) {
+  if (state.phase === "combat") return;
+  ensureOrder(state);
+  const from = state.order.indexOf(heroId);
+  const to = from + offset;
+  if (from < 0 || to < 0 || to >= state.order.length) return;
+  [state.order[from], state.order[to]] = [state.order[to], state.order[from]];
+}
+
 export function newGame() {
   return {
-    version: 3, room: 0, phase: "ready", gold: 0, potions: 3, round: 1,
+    version: 3, order: heroes.map(hero => hero.id), room: 0, phase: "ready", gold: 0, potions: 3, round: 1,
     heroes: heroes.map(hero => ({ ...hero, hp: hero.maxHp, acted: false, skillUsed: false })),
     enemies: [], roomType: "entrance", selected: "warden", tiles: [], position: null, dice: [],
     log: ["Four adventurers stand at the threshold. Six ancient tile patterns wait in the dark."]
@@ -145,9 +171,9 @@ function finishAction(state, random) {
     }
     return;
   }
-  if (living(state).every(hero => hero.acted)) {
+  if (frontLine(state).every(hero => hero.acted)) {
     for (const enemy of state.enemies) {
-      const targets = living(state);
+      const targets = frontLine(state);
       if (!targets.length) break;
       const target = pick(targets, random);
       const die = roll(state, random);
@@ -171,6 +197,7 @@ function finishAction(state, random) {
 export function act(state, heroId, kind, targetIndex = 0, random = Math.random) {
   const hero = state.heroes.find(item => item.id === heroId);
   if (state.phase !== "combat" || !hero || hero.hp <= 0 || hero.acted || !["attack", "skill"].includes(kind)) return;
+  if (!frontLine(state).includes(hero)) return;
   if (kind === "skill" && hero.skillUsed) return;
   if (kind === "skill" && hero.id === "cleric") {
     const target = state.heroes[targetIndex];
