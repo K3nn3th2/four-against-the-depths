@@ -166,6 +166,7 @@ $("#restart-button").addEventListener("click", () => {
 $("#rules-button").addEventListener("click", () => $("#rules-dialog").showModal());
 $("#close-rules").addEventListener("click", () => $("#rules-dialog").close());
 $("#got-it").addEventListener("click", () => $("#rules-dialog").close());
+$("#close-dice").addEventListener("click", () => { $("#dice-overlay").hidden = true; });
 $("#dice-overlay").addEventListener("click", event => {
   if (event.target.id === "dice-overlay") event.currentTarget.hidden = true;
 });
