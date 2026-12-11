@@ -45,17 +45,41 @@ function renderMap() {
   const minY = Math.min(...tiles.map(tile => tile.y));
   const maxY = Math.max(...tiles.map(tile => tile.y));
   const cellSize = 82;
-  const width = (maxX - minX + 1) * cellSize;
-  const height = (maxY - minY + 1) * cellSize;
+  const width = (maxX - minX + 1) * cellSize + 20;
+  const height = (maxY - minY + 1) * cellSize + 20;
   $("#map").innerHTML = `<div class="tile-canvas" style="width:${width}px;height:${height}px">${tiles.map(tile => {
     const current = state.position?.x === tile.x && state.position?.y === tile.y;
+    const roomShapes = [
+      [20, 20, 62, 62], [12, 25, 70, 57],
+      [25, 12, 57, 70], [16, 16, 66, 66]
+    ];
+    const [left, top, right, bottom] = roomShapes[tile.number % roomShapes.length];
+    const walls = [
+      tile.exits.includes(0)
+        ? `M ${left} ${top} H 35 M 47 ${top} H ${right} M 35 ${top} V 0 M 47 ${top} V 0`
+        : `M ${left} ${top} H ${right}`,
+      tile.exits.includes(1)
+        ? `M ${right} ${top} V 35 M ${right} 47 V ${bottom} M ${right} 35 H 82 M ${right} 47 H 82`
+        : `M ${right} ${top} V ${bottom}`,
+      tile.exits.includes(2)
+        ? `M ${left} ${bottom} H 35 M 47 ${bottom} H ${right} M 35 ${bottom} V 82 M 47 ${bottom} V 82`
+        : `M ${left} ${bottom} H ${right}`,
+      tile.exits.includes(3)
+        ? `M ${left} ${top} V 35 M ${left} 47 V ${bottom} M ${left} 35 H 0 M ${left} 47 H 0`
+        : `M ${left} ${top} V ${bottom}`
+    ].join(" ");
+    const specialIcon = tile.type === "encounter" || tile.type === "entrance" ? "" : iconForTile(tile);
+    const marker = tile.number === 1 ? "1" : String(tile.number);
     const buttons = tile.exits.map(direction => {
       const connected = doorway(tiles, tile, direction);
       const canChoose = current && state.phase === "ready" && !connected?.neighbor;
       const arrow = ["↑", "→", "↓", "←"][direction];
       return `<button class="doorway direction-${direction} ${canChoose ? "available" : ""}" data-direction="${direction}" ${canChoose ? "" : "disabled"} aria-label="${directions[direction].name} doorway">${arrow}</button>`;
     }).join("");
-    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><span class="tile-number">${iconForTile(tile)}</span><small>${tile.number === 1 ? "ENTRANCE" : `TILE ${String(tile.number).padStart(2, "0")}`}</small>${buttons}</div>`;
+    return `<div class="dungeon-tile ${current ? "current" : ""} tile-${tile.type}" style="left:${(tile.x - minX) * cellSize + 10}px;top:${(tile.y - minY) * cellSize + 10}px"><svg class="tile-artwork" viewBox="0 0 82 82" role="img" aria-label="${tile.number === 1 ? "Entrance" : `Tile ${tile.number}`} with ${tile.exits.map(direction => directions[direction].name).join(", ")} exits"><path class="tile-walls" d="${walls}"/><circle class="tile-marker" cx="11" cy="11" r="9"/><text class="tile-marker-text" x="11" y="14">${marker}</text>${specialIcon ? `<text class="tile-symbol" x="41" y="47">${specialIcon}</text>` : ""}<g class="tile-door-markers">${tile.exits.map(direction => {
+      const positions = ["x=\"36\" y=\"0\" width=\"10\" height=\"5\"", "x=\"77\" y=\"36\" width=\"5\" height=\"10\"", "x=\"36\" y=\"77\" width=\"10\" height=\"5\"", "x=\"0\" y=\"36\" width=\"5\" height=\"10\""];
+      return `<rect ${positions[direction]}/>`;
+    }).join("")}</g></svg>${buttons}</div>`;
   }).join("")}</div>`;
 }
 
