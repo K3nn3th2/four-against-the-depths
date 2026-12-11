@@ -142,47 +142,118 @@ const builders = {
 
   "Bone watchman"() {
     const g = new THREE.Group();
-    const bone = mat(0xe6dfc8);
-    const dark = mat(0x3a3a44);
-    const skull = mesh(new THREE.SphereGeometry(0.4, 10, 8), bone, 0, 2.0, 0);
-    const jaw = mesh(new THREE.BoxGeometry(0.4, 0.14, 0.34), bone, 0, 1.72, 0.08);
-    const ribs = mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.9, 8), bone, 0, 1.2, 0);
-    ribs.scale.z = 0.6;
-    ribs.material = mat(0x242126);
-    const hips = mesh(new THREE.BoxGeometry(0.6, 0.2, 0.3), bone, 0, 0.7, 0);
-    g.add(skull, jaw, ribs, hips);
-    skullFace(skull, 1, 0xff351f);
-    for (let i = 0; i < 4; i++) {
-      const y = 1.53 - i * 0.18;
-      for (const side of [-1, 1]) {
-        limb(g, bone, [0, y, 0.22], [side * (0.38 - i * 0.035), y + 0.06, 0.05], 0.038, 0.025);
+    const bone = new THREE.MeshStandardMaterial({ color: 0xcbb28d, roughness: 0.9 });
+    const shadedBone = new THREE.MeshStandardMaterial({ color: 0x9b8064, roughness: 1 });
+    const hollow = new THREE.MeshStandardMaterial({ color: 0x1a110e, roughness: 1 });
+    const sphere = new THREE.SphereGeometry(1, 20, 14);
+    const ball = (parent, material, position, size) => {
+      const part = mesh(sphere, material, ...position);
+      part.scale.set(...size);
+      parent.add(part);
+      return part;
+    };
+    const curvedBone = (parent, points, radius, material = bone) => {
+      const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
+      const part = mesh(new THREE.TubeGeometry(curve, 14, radius, 8, false), material);
+      parent.add(part);
+      return part;
+    };
+    const longBone = (parent, from, to, radius) => {
+      limb(parent, bone, from, to, radius * 0.7, radius * 0.7);
+      ball(parent, bone, from, [radius, radius, radius]);
+      ball(parent, bone, to, [radius * 1.1, radius * 1.1, radius * 1.1]);
+    };
+
+    const torso = new THREE.Group();
+    torso.position.y = 1.18;
+    g.add(torso);
+    for (let i = 0; i < 8; i++) {
+      ball(torso, i % 2 ? bone : shadedBone, [0, i * 0.12, -0.09], [0.11, 0.065, 0.11]);
+    }
+    ball(torso, bone, [0, 0.63, 0.20], [0.09, 0.31, 0.07]);
+    for (const side of [-1, 1]) {
+      curvedBone(torso, [[0, 0.93, 0.08], [side * 0.22, 1.0, 0.06], [side * 0.48, 1.0, -0.04]], 0.052);
+      for (let i = 0; i < 5; i++) {
+        const y = 0.83 - i * 0.13;
+        const width = 0.43 - i * 0.045;
+        curvedBone(torso, [[0, y, -0.09], [side * width * 0.75, y + 0.05, -0.16],
+          [side * width, y - 0.04, 0.02], [side * width * 0.72, y - 0.14, 0.20],
+          [side * 0.08, y - 0.10, 0.23]], 0.038 - i * 0.002);
+      }
+      ball(g, bone, [side * 0.25, 1.04, -0.02], [0.22, 0.23, 0.13]);
+      curvedBone(g, [[side * 0.08, 0.97, 0.12], [side * 0.20, 0.87, 0.19],
+        [side * 0.33, 1.02, 0.05]], 0.065);
+    }
+    ball(g, shadedBone, [0, 0.99, -0.08], [0.16, 0.19, 0.11]);
+
+    const head = new THREE.Group();
+    head.position.set(0, 2.42, 0);
+    torso.add(head);
+    head.position.y -= torso.position.y;
+    ball(head, bone, [0, 0.19, -0.04], [0.39, 0.46, 0.32]);
+    ball(head, bone, [0, -0.10, 0.12], [0.30, 0.29, 0.23]);
+    for (const side of [-1, 1]) {
+      ball(head, hollow, [side * 0.17, 0.06, 0.315], [0.132, 0.115, 0.045]);
+      curvedBone(head, [[side * 0.035, 0.16, 0.30], [side * 0.17, 0.19, 0.32],
+        [side * 0.32, 0.12, 0.24]], 0.04);
+      curvedBone(head, [[side * 0.31, -0.07, 0.20], [side * 0.30, -0.22, 0.25],
+        [side * 0.19, -0.29, 0.28]], 0.045);
+    }
+    const nose = mesh(new THREE.ConeGeometry(0.075, 0.13, 3), hollow, 0, -0.095, 0.347);
+    head.add(nose);
+    const jaw = new THREE.Group();
+    jaw.position.set(0, -0.28, 0.16);
+    head.add(jaw);
+    ball(jaw, bone, [0, -0.02, 0.02], [0.23, 0.10, 0.17]);
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.045;
+      const z = 0.315 - Math.abs(i) * 0.012;
+      ball(head, shadedBone, [x, -0.205, z], [0.023, 0.045, 0.025]);
+      ball(jaw, bone, [x, 0.025, z - 0.16], [0.021, 0.035, 0.024]);
+    }
+
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.52, 0.96, 0);
+      torso.add(arm);
+      arms.push(arm);
+      ball(arm, bone, [0, 0, 0], [0.16, 0.15, 0.14]);
+      longBone(arm, [side * 0.04, -0.06, 0], [side * 0.24, -0.55, 0.04], 0.11);
+      ball(arm, shadedBone, [side * 0.24, -0.55, 0.04], [0.11, 0.11, 0.11]);
+      longBone(arm, [side * 0.21, -0.60, 0.04], [side * 0.31, -1.05, 0.12], 0.065);
+      longBone(arm, [side * 0.30, -0.60, 0.04], [side * 0.40, -1.05, 0.12], 0.055);
+      ball(arm, bone, [side * 0.35, -1.11, 0.13], [0.10, 0.11, 0.07]);
+      for (let i = 0; i < 4; i++) {
+        const x = side * (0.24 + i * 0.072);
+        const length = i === 0 || i === 3 ? 0.20 : 0.26;
+        curvedBone(arm, [[x, -1.15, 0.15], [x + side * 0.02, -1.26, 0.18],
+          [x, -1.15 - length, 0.25]], 0.022);
+      }
+      curvedBone(arm, [[side * 0.25, -1.10, 0.14], [side * 0.15, -1.19, 0.18],
+        [side * 0.14, -1.29, 0.24]], 0.028);
+    }
+
+    for (const side of [-1, 1]) {
+      const hip = [side * 0.27, 0.91, 0];
+      const knee = [side * 0.39, 0.52, 0.16];
+      const ankle = [side * 0.36, 0.13, 0.10];
+      longBone(g, hip, knee, 0.11);
+      ball(g, bone, knee, [0.12, 0.10, 0.09]);
+      longBone(g, [side * 0.37, 0.48, 0.14], ankle, 0.075);
+      longBone(g, [side * 0.45, 0.47, 0.09], [side * 0.41, 0.14, 0.07], 0.04);
+      ball(g, bone, [side * 0.37, 0.07, 0.19], [0.16, 0.07, 0.24]);
+      for (let i = 0; i < 4; i++) {
+        ball(g, bone, [side * (0.27 + i * 0.065), 0.055, 0.40 - i * 0.025], [0.037, 0.04, 0.11]);
       }
     }
-    limb(g, bone, [0, 0.75, 0.04], [0, 1.75, 0.04], 0.07);
-    for (const side of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 6), bone, side * 0.2, 0.35, 0));
-    const spear = new THREE.Group();
-    spear.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6), mat(0x6b4a2a), 0, 0.3, 0));
-    spear.add(mesh(new THREE.ConeGeometry(0.1, 0.4, 6), mat(0xaab0b8, { metalness: 0.6 }), 0, 1.7, 0));
-    spear.position.set(0.7, 1.1, 0.2);
-    const arm = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), bone, 0.55, 1.35, 0.1);
-    arm.rotation.z = -0.9;
-    const shield = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 14), dark, -0.65, 1.2, 0.2);
-    shield.rotation.x = Math.PI / 2;
-    g.add(spear, arm, shield);
-    const iron = mat(0x7d7772, { metalness: 0.65 });
-    const rim = mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 12), iron, -0.65, 1.2, 0.25);
-    g.add(rim);
-    ellipsoid(g, iron, [-0.65, 1.2, 0.3], [0.12, 0.12, 0.07], 0);
-    for (const side of [-1, 1]) {
-      ellipsoid(g, iron, [side * 0.42, 1.65, 0], [0.22, 0.11, 0.2]);
-      spike(g, iron, [side * 0.48, 1.81, 0], 0.07, 0.25, [0, 0, -side * 0.35]);
-    }
     return { group: g, idle(t) {
-      ribs.scale.x = 1 + Math.sin(t * 2) * 0.03;
-      skull.rotation.y = Math.sin(t * 0.9) * 0.35;
-      jaw.position.y = 1.72 - (Math.sin(t * 2.4) > 0.8 ? 0.06 : 0);
-      spear.rotation.z = Math.sin(t * 1.2) * 0.05;
-      g.position.y = Math.sin(t * 2) * 0.025;
+      torso.rotation.z = Math.sin(t * 0.8) * 0.035;
+      head.rotation.y = Math.sin(t * 0.65) * 0.16;
+      head.rotation.z = Math.sin(t * 0.9) * 0.035;
+      jaw.rotation.x = 0.04 + Math.max(0, Math.sin(t * 1.8)) * 0.07;
+      arms.forEach((arm, i) => { arm.rotation.z = Math.sin(t * 1.2 + i * 1.5) * 0.045; });
+      g.position.y = Math.sin(t * 1.6) * 0.015;
     } };
   },
 
@@ -373,7 +444,7 @@ function getRenderer() {
   return renderer;
 }
 
-const framing = { "Cinder mite": [5, 0.7], "Moss lurker": [5.6, 1.0], "Gloom basilisk": [8, 0.8], "The Starved Regent": [9, 1.8], "Lantern wraith": [8.6, 1.7], "Bone watchman": [9, 1.5] };
+const framing = { "Cinder mite": [5, 0.7], "Moss lurker": [5.6, 1.0], "Gloom basilisk": [8, 0.8], "The Starved Regent": [9, 1.8], "Lantern wraith": [8.6, 1.7], "Bone watchman": [6.8, 1.45] };
 
 function createView(canvas, name) {
   const { group, idle } = (builders[name] ?? fallback)();
